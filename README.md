@@ -1,14 +1,36 @@
 # Trial-Lock
 
-Independent Android patch project for creating a configurable, first-launch trial gate as a Morphe-compatible patch package (`.mpp`).
+Independent Android patch project that adds a configurable, first-launch local trial gate to an APK through a Morphe-compatible patch bundle (`.mpp`).
 
-> **Project status: bootstrap / implementation in progress.** The repository infrastructure is being initialized. No production `.mpp` package is published yet.
+## Project status
+
+- The Gradle build currently produces `patches-0.1.0.mpp`.
+- The patch is a **universal patch**: it does not declare a fixed target package, because it is intended to be selected for an app chosen by the user.
+- A successful bundle build confirms compilation and packaging only. APK-level runtime validation is still pending; treat this build as experimental.
+
+## Important: why Morphe may show "No patches"
+
+Trial-Lock is universal, not an app-specific patch source. Morphe Manager may therefore show no app-specific patches for an ordinary app card, or hide the patch under its universal-patches section.
+
+To use it:
+
+1. Add the `.mpp` file as a local patch bundle in Morphe Manager.
+2. Enable **Advanced / Expert mode** if the app-selection flow requires it.
+3. Use **Other apps** to select the APK or installed app you want to test. This flow is intended for apps without app-specific patch metadata.
+4. In the patch-selection screen, expand or enable **Show universal patches** and select **Trial Lock**.
+5. If Trial Lock is still absent, open the bundle/source details and confirm that the source is enabled and finished loading. Update Morphe Manager to a version that supports `.mpp` bundles.
+
+Morphe Manager documentation:
+- [Patch sources](https://github.com/MorpheApp/morphe-manager/blob/main/docs/patch-sources.md)
+- [Home screen and Other apps](https://github.com/MorpheApp/morphe-manager/blob/main/docs/home-screen.md)
+
+The desktop CLI can independently list universal patches with `list-patches --with-universal-patches`. A normal package-name filter will not make a universal patch app-specific.
 
 ## Intended behavior
 
-- Configure the trial duration when building/applying the patch (supported range planned: 1–90 days).
-- Start the trial clock on the first app launch after patching.
-- Persist the first-launch timestamp locally using Android app-private preferences.
+- Configure the trial duration at patch time (1–90 days; default 7).
+- Start the trial clock on the first launch after patching.
+- Persist the first-launch timestamp locally in app-private preferences.
 - Keep the check offline; no account, server, or network dependency.
 - After expiry, show a native Android dialog:
   - Title: **Application Error**
@@ -16,35 +38,31 @@ Independent Android patch project for creating a configurable, first-launch tria
   - Button: **EXIT**
 - Clearing the target app's data resets its local trial state.
 
-## Important compatibility note
+## Compatibility limitations
 
-A truly universal Android patch cannot safely assume every APK has the same lifecycle entry point or bytecode layout. The implementation must identify supported application/activity entry points, fail clearly when a target is unsupported, and be tested against representative APKs before being described as universal.
+A truly universal Android patch cannot safely assume every APK has the same lifecycle entry point or bytecode layout. The current implementation locates the MAIN/LAUNCHER activity and injects the check into its own `onCreate(Bundle)` method. Apps whose launcher activity inherits that method, or use unusual launch flows, will fail with an explicit compatibility error.
+
+The patch has not yet been applied to representative real APKs. Runtime behavior, dex verification, installability, and the exact dialog flow remain unverified.
+
+The local timer cannot obtain trusted time without a server. Moving the device clock forward can cause early expiry. Clearing the target app's data resets the stored trial timestamp by design.
 
 ## Build
 
-The project uses the official Morphe patch project structure and Gradle task conventions.
+The project uses the Morphe patch project structure and Gradle task conventions.
 
 ```bash
-./gradlew buildAndroid
+./gradlew :patches:buildAndroid
 ```
 
-The Morphe patch bundle is generated under `patches/build/libs/` as a versioned `.mpp` file.
+The bundle is generated under `patches/build/libs/` as a versioned `.mpp` file.
 
-## Applying
+## Releases
 
-Load the generated `.mpp` package in Morphe Desktop or a compatible Morphe patch manager, select a supported target APK, and inspect the patcher's compatibility result before applying it.
+GitHub Actions currently uploads the generated `.mpp` as a workflow artifact. A GitHub Release is not published until APK-level validation is complete. Do not treat a green Gradle build as proof of runtime compatibility.
 
-## Development
+## Development and safety
 
 - Source code is maintained in this repository.
-- Build/runtime requirements and implementation decisions are documented in [docs/](docs/).
 - Do not commit generated APKs, signing private keys, Gradle caches, or local credentials.
-- Releases must include the compiled `.mpp` artifact and source code for the corresponding version.
-
-## Compatibility and safety
-
-This project is intended for testing and controlling trial behavior in apps you own or are authorized to modify. It does not remove a vendor's server-side entitlement checks or grant access to paid services. The patch only governs the local behavior implemented in the patched APK.
-
-## License and attribution
-
-This project is independently maintained and is not affiliated with or endorsed by Morphe. Morphe is referenced only to describe patch-package compatibility. See [NOTICE](NOTICE) for the upstream naming restriction and [LICENSE](LICENSE) for licensing details.
+- This project is intended for testing and controlling trial behavior in apps you own or are authorized to modify. It does not remove server-side entitlement checks or grant access to paid services.
+- This project is independent and is not affiliated with or endorsed by Morphe. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
