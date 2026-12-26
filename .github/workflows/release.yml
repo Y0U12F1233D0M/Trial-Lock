@@ -1,0 +1,47 @@
+name: Publish Trial-Lock release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Build patch package
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Verify package exists
+        shell: bash
+        run: |
+          shopt -s nullglob
+          bundles=(patches/build/libs/*.mpp)
+          if (( ${#bundles[@]} == 0 )); then
+            echo "::error::No .mpp package was generated."
+            exit 1
+          fi
+          printf 'Release asset: %s\n' "${bundles[@]}"
+
+      - name: Publish GitHub Release with .mpp asset
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Trial-Lock ${{ github.ref_name }}
+          generate_release_notes: true
+          files: patches/build/libs/*.mpp
