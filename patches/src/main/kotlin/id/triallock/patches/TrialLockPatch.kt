@@ -91,7 +91,8 @@ val trialLockPatch = patch(
     description = "Starts a local trial on first launch and displays the configured expiry dialog."
 ) {
     val trialDurationDays by intOption(
-        name = "Trial duration (days)",
+        key = "trialDurationDays",
+        title = "Trial duration (days)",
         default = 7,
         description = "Number of days from the first launch (1–90)."
     )
