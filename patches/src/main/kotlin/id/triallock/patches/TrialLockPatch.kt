@@ -93,13 +93,16 @@ val trialLockPatch = patch(
     val trialDurationDays by intOption(
         name = "Trial duration (days)",
         default = 7,
-        description = "Number of days from the first launch (1–90).",
-        validator = { value -> value != null && value in 1..90 }
+        description = "Number of days from the first launch (1–90)."
     )
 
     extendWith("extensions/extension.mpe")
 
     execute {
+        if (trialDurationDays !in 1..90) {
+            throw PatchException("Trial duration must be between 1 and 90 days.")
+        }
+
         val launcherDescriptor = findLauncherActivityDescriptor()
         val launcherClass = classDefByOrNull(launcherDescriptor)
             ?: throw PatchException("Launcher activity class $launcherDescriptor was not found in DEX.")
