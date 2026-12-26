@@ -1,0 +1,39 @@
+name: Build verification
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Build Morphe patch bundle
+        run: ./gradlew buildAndroid --no-daemon
+
+      - name: Upload generated patch bundle
+        if: success()
+        uses: actions/upload-artifact@v6
+        with:
+          name: trial-lock-mpp
+          path: patches/build/libs/*.mpp
+          if-no-files-found: error
+          retention-days: 14
