@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+**/build/
+local.properties
+gradle.properties.local
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Android build outputs and local test inputs
+*.apk
+*.aab
+*.apks
+
+# Generated patch bundles are published as release assets, not committed.
+*.mpp
+
+# Signing material and credentials
+morphe-signing.key
+*.keystore
+*.jks
+.env
