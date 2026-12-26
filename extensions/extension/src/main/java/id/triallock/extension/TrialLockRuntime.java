@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
 
-import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -36,7 +35,7 @@ public final class TrialLockRuntime {
      * @param activity current foreground Activity
      * @param durationDays configured trial duration (1..90)
      */
-    public static void checkTrial(final Activity activity, long durationDays) {
+    public static void checkTrial(final Activity activity, int durationDays) {
         if (activity == null || activity.isFinishing()) {
             return;
         }
